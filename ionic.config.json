@@ -1,0 +1,7 @@
+{
+  "name": "Smart POS Price Checker",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
