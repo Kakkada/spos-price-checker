@@ -35,6 +35,7 @@ export interface IPriceCheckerItem {
   price: number;
   regular_price?: number;
   has_discount?: boolean;
+  is_discount_code?: boolean;
   discount_amount?: number;
   discount_percent?: number;
   promotion_title?: string;
