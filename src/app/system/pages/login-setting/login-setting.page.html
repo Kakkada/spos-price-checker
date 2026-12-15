@@ -1,0 +1,182 @@
+<ion-content class="login-setting-backdrop">
+  <div class="login-setting-center">
+    <div class="login-setting-panel">
+      <ion-header>
+        <ion-toolbar class="login-setting-toolbar">
+          <ion-buttons slot="end">
+            @if (!showServerSelection) {
+            <ion-button (click)="showServer()" aria-label="Server settings">
+              <ion-icon slot="icon-only" ios="server-outline" md="server"></ion-icon>
+            </ion-button>
+            }
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <div class="login-setting-body">
+        <!-- server list -->
+        @if (showServerSelection) {
+        <ion-list>
+          <ion-item>
+            <ion-select
+              label="Server"
+              placeholder="Select Server"
+              interface="popover"
+              (ionChange)="switchServer()"
+              [(ngModel)]="session.server_type"
+            >
+              <ion-select-option [value]="'g-server'">G-Server</ion-select-option>
+              <ion-select-option [value]="'cam-server'">C-Server</ion-select-option>
+              <ion-select-option [value]="'test-server'">Test-Server</ion-select-option>
+              <ion-select-option [value]="'custom'">Custom</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          @if (session.server_type === 'custom') {
+          <ion-item>
+            <ion-input
+              type="text"
+              class="ion-text-center"
+              label="Server Url"
+              [(ngModel)]="session.custom_server"
+              (ionChange)="setUrl()"
+              [debounce]="1000"
+            >
+            </ion-input>
+          </ion-item>
+          }
+        </ion-list>
+        }
+
+        <p class="color-medium ion-padding-start login-setting-server-label">Server: {{ session.server_type }}</p>
+
+        <div class="ion-margin-horizontal">
+          <ion-input
+            type="text"
+            inputmode="numeric"
+            class="ion-text-center"
+            fill="outline"
+            mode="md"
+            aria-label="PIN"
+            placeholder="Enter PIN"
+            [(ngModel)]="pin"
+            [debounce]="1000"
+            [maxlength]="4"
+            (ionInput)="get_shop_by_pin()"
+          >
+          </ion-input>
+
+          <div class="ion-padding"></div>
+
+          <p class="color-medium ion-no-margin login-setting-shop-row">
+            <span>Shop Key: {{ shop_key }}</span>
+            <ion-button
+              [fill]="showShopKeyInput ? 'solid' : 'clear'"
+              size="small"
+              class="ion-no-margin ion-margin-start"
+              (click)="showShopKeyInput = !showShopKeyInput"
+              aria-label="Edit Shop Key"
+            >
+              <ion-icon slot="icon-only" ios="create-outline" md="create-sharp"></ion-icon>
+            </ion-button>
+          </p>
+
+          @if (showShopKeyInput) {
+          <ion-input
+            class="ion-text-center ion-margin-vertical"
+            type="text"
+            label="Shop Key"
+            name="shop_key"
+            [debounce]="1000"
+            fill="outline"
+            mode="md"
+            [(ngModel)]="shop_key"
+            (ionInput)="check_shop()"
+            (ionFocus)="isShopKeyFocused = true"
+            (ionBlur)="isShopKeyFocused = false"
+            (keydown.enter)="launchPriceChecker_Click()"
+          >
+            @if (isBusy) {
+            <ion-spinner slot="end"></ion-spinner>
+            }
+          </ion-input>
+          } @if (shop_name) {
+          <h2 class="ion-text-center">{{ shop_name }}</h2>
+          } @if (branch_name) {
+          <h4 class="ion-text-center">{{ branch_name }}</h4>
+          }
+
+          <!-- Device Request Section -->
+          @if (showShopKeyInput) {
+          <ion-row class="ion-margin-top">
+            <ion-col class="ion-no-padding">
+              <ion-input
+                type="text"
+                class="ion-text-center"
+                label="Device Name"
+                labelPlacement="floating"
+                placeholder="Device Name"
+                fill="outline"
+                mode="md"
+                [(ngModel)]="session.device.title"
+                [readonly]="session.device_is_waitingForApprove"
+                (keydown.enter)="deviceRequest_Click()"
+              >
+                @if (session.device_is_waitingForApprove) {
+                <ion-spinner slot="end"></ion-spinner>
+                }
+              </ion-input>
+            </ion-col>
+
+            <ion-col size="auto" class="ion-no-padding ion-padding-start ion-align-self-center">
+              <ion-button
+                (click)="deviceRequest_Click()"
+                [disabled]="
+                    !session.device.title.trim() || !isValid || session.device_is_waitingForApprove
+                  "
+                fill="solid"
+                [color]="session.device.is_approve ? 'success' : 'primary'"
+              >
+                @if (!session.device.is_approve) {
+                <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+                Request } @else {
+                <ion-icon slot="start" name="checkmark-circle"></ion-icon>
+                Update }
+              </ion-button>
+            </ion-col>
+          </ion-row>
+          }
+        </div>
+
+        @if (session.shops && session.shops.length > 0) {
+        <div class="login-setting-shops ion-margin ion-padding">
+          <p class="ion-text-center ion-no-margin">
+            <ion-text color="medium">Shops List</ion-text>
+          </p>
+          <ion-list>
+            @for (s of session.shops; track s.shop_key + '-' + s.branch_key) {
+            <ion-item button detail="false" (click)="selectShop_Click(s)">
+              <ion-label>
+                <h3>{{ s.shop_title || s.shop_key }}</h3>
+                @if (s.branch_title) {
+                <p>{{ s.branch_title }}</p>
+                }
+              </ion-label>
+              <ion-buttons slot="end">
+                <ion-button
+                  color="dark"
+                  (click)="$event.stopPropagation(); removeShop_Click(s)"
+                  aria-label="Remove shop"
+                >
+                  <ion-icon slot="icon-only" ios="trash-outline" md="trash-sharp"></ion-icon>
+                </ion-button>
+              </ion-buttons>
+            </ion-item>
+            }
+          </ion-list>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</ion-content>

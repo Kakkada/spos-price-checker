@@ -1,0 +1,832 @@
+// Smart POS 3.0 Product Foundations — Light / Dark tokens & Price Checker Kiosk Styles
+app-price-checker,
+.kiosk-modal,
+.kiosk-settings-popover {
+  --sp-orange: #fe872c;
+  --sp-gradient: linear-gradient(45deg,
+      #fd2a60 0%,
+      #fe5638 28%,
+      #fe872c 56%,
+      #fdb927 80%,
+      #fed02f 100%);
+  --sp-action-gradient: linear-gradient(135deg, #fd2a60 0%, #fe5638 55%, #fe872c 100%);
+
+  --background: #f5f5f7;
+  --ion-background-color: #f5f5f7;
+  --ion-card-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-text-color: #171719;
+  --ion-color-primary: #fe5638;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-secondary: #fe872c;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-success: #54b948;
+  --ion-color-warning: #fdb927;
+  --ion-color-danger: #d44435;
+  --ion-color-medium: #6b6b73;
+  --ion-color-light: #efeff2;
+  --ion-border-color: rgba(23, 23, 25, 0.08);
+  --kiosk-surface: #efeff2;
+  --kiosk-border: rgba(23, 23, 25, 0.1);
+  --kiosk-hover: rgba(23, 23, 25, 0.06);
+  --kiosk-shadow: 0 14px 36px rgba(23, 23, 25, 0.08);
+  font-family: var(--ion-font-family);
+}
+
+app-price-checker.kiosk-dark,
+.kiosk-modal.kiosk-dark,
+.kiosk-settings-popover.kiosk-dark {
+  --background: #171719;
+  --ion-background-color: #171719;
+  --ion-toolbar-background: #202023;
+  --ion-card-background: #202023;
+  --ion-item-background: #29292d;
+  --ion-text-color: #f7f7f7;
+  --ion-color-medium: #aaa9b0;
+  --ion-color-light: #29292d;
+  --ion-color-light-shade: #3c3c42;
+  --ion-color-light-contrast: #f7f7f7;
+  --ion-border-color: #3c3c42;
+  --kiosk-surface: #29292d;
+  --kiosk-border: #3c3c42;
+  --kiosk-hover: rgba(255, 255, 255, 0.08);
+  --kiosk-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+}
+
+.kiosk-modal {
+  --width: 92%;
+  --max-width: 440px;
+  --height: auto;
+  --border-radius: 22px;
+  --background: var(--ion-card-background);
+  --backdrop-opacity: 1;
+
+  &::part(backdrop) {
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(6px);
+  }
+
+  &.kiosk-dark::part(backdrop) {
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  &.kiosk-dark::part(content) {
+    border: 1px solid var(--kiosk-border);
+    box-shadow: var(--kiosk-shadow);
+  }
+
+  .border-box {
+    border-radius: 14px;
+    border: 1px solid var(--kiosk-border);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:focus-within {
+      border-color: var(--sp-orange);
+      box-shadow: 0 0 0 2px rgba(254, 135, 44, 0.25);
+    }
+  }
+
+  ion-button {
+    min-height: 44px;
+    --border-radius: 14px;
+  }
+
+  .saved-shops-list {
+    max-height: 180px;
+    overflow-y: auto;
+  }
+}
+
+app-price-checker {
+  .kiosk-center {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kiosk-box {
+    margin: auto 0;
+  }
+
+  .kiosk-container {
+    max-width: 840px;
+  }
+
+  .kiosk-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: center;
+    gap: 16px;
+  }
+
+  &.kiosk-portrait .kiosk-layout {
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    .kiosk-slider-card {
+      width: min(calc(60% - 8px), 60vh);
+    }
+
+    >.kiosk-scan-card,
+    >.kiosk-box:not(.kiosk-powered-by) {
+      width: calc(40% - 8px);
+      flex: 0 1 calc(40% - 8px);
+      max-width: none;
+    }
+
+    .kiosk-powered-by {
+      flex: 0 0 100%;
+    }
+
+    .kiosk-scan-content {
+      padding: clamp(8px, 2vw, 24px);
+    }
+
+    .unified-scan-bar {
+      flex-wrap: wrap;
+    }
+
+    .unified-scan-input {
+      min-width: min(7em, 100%);
+    }
+
+    .unified-scan-action {
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    &.kiosk-portrait .kiosk-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+
+      .kiosk-slider-card {
+        width: min(100%, 41vh);
+      }
+
+      >.kiosk-scan-card,
+      >.kiosk-box:not(.kiosk-powered-by) {
+        width: min(100%, 41vh);
+      }
+    }
+  }
+
+  @media (max-width: 600px) {
+    &.kiosk-portrait .unified-scan-action {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .kiosk-slider-card {
+    width: min(100%, 840px);
+    aspect-ratio: 16 / 9;
+  }
+
+  &.kiosk-portrait .kiosk-slider-card {
+    aspect-ratio: 3 / 4;
+  }
+
+  .kiosk-scan-card {
+    max-height: 600px;
+    transition:
+      transform 0.45s ease,
+      opacity 0.45s ease,
+      visibility 0s;
+  }
+
+  .kiosk-layout.kiosk-checking {
+    margin: 24px auto auto;
+
+    .kiosk-slider-card {
+      animation: kioskSlideDock 0.55s ease-out both;
+    }
+
+    .kiosk-scan-card {
+      grid-row: 3;
+      max-height: 0;
+      transform: translateY(min(18vh, 140px));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      border: 0;
+      transition:
+        max-height 0.4s ease,
+        transform 0.4s ease,
+        opacity 0.4s ease,
+        visibility 0s linear 0.4s;
+    }
+
+    >.kiosk-powered-by {
+      grid-row: 4;
+    }
+  }
+
+  .kiosk-layout>.kiosk-overlay-card {
+    grid-row: 2;
+    position: relative;
+    z-index: 5;
+    width: min(100%, 840px);
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    margin: 0;
+    animation: kioskResultEnter 0.45s 0.2s ease-out both;
+  }
+
+  &.kiosk-portrait .kiosk-layout>.kiosk-overlay-card {
+    width: min(100%, 840px);
+    max-width: 840px;
+    flex: none;
+  }
+
+  &.kiosk-portrait .kiosk-layout.kiosk-checking {
+    display: flex;
+    margin: auto 0;
+
+    .kiosk-slider-card {
+      animation: kioskPortraitSlideDock 0.55s ease-out both;
+    }
+
+    >.kiosk-overlay-card {
+      position: absolute;
+      top: 50%;
+      left: var(--portrait-result-left);
+      width: var(--portrait-result-width);
+      max-width: none;
+      max-height: calc(100vh - 100px);
+      animation: kioskPortraitResultEnter 0.45s 0.2s ease-out both;
+    }
+  }
+
+  .kiosk-result-exiting>.kiosk-overlay-card {
+    animation: kioskResultExit 0.35s ease-in both;
+  }
+
+  &.kiosk-portrait .kiosk-layout.kiosk-result-exiting>.kiosk-overlay-card {
+    animation: kioskPortraitResultExit 0.35s ease-in both;
+  }
+
+  @media (max-width: 1024px) {
+    &.kiosk-portrait .kiosk-layout.kiosk-checking {
+      display: grid;
+      margin: 24px auto auto;
+
+      .kiosk-slider-card {
+        animation: none;
+      }
+
+      >.kiosk-overlay-card {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        width: min(100%, 41vh);
+        animation: kioskResultEnter 0.45s 0.2s ease-out both;
+      }
+    }
+
+    &.kiosk-portrait .kiosk-layout.kiosk-result-exiting>.kiosk-overlay-card {
+      animation: kioskResultExit 0.35s ease-in both;
+    }
+  }
+
+  .kiosk-container-sm {
+    max-width: 420px;
+  }
+
+  .kiosk-card {
+    border-radius: 22px;
+    border: 1px solid var(--kiosk-border);
+    overflow: hidden;
+    box-shadow: var(--kiosk-shadow);
+    animation: kioskEnter 0.35s ease-out;
+
+    &.kiosk-slider-card {
+      box-shadow: none;
+      animation: none;
+    }
+  }
+
+  .slider-viewport {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .slider-track {
+    height: 100%;
+    display: flex;
+    transition: transform 0.55s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .slide-item {
+    position: relative;
+    flex: 0 0 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .slide-no-image {
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+  }
+
+  .slide-image-area {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slide-full-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .slide-caption {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 2;
+    padding: 12px 16px 38px;
+    background: rgba(0, 0, 0, 0.55);
+    text-align: left;
+  }
+
+  .kiosk-card .slide-caption-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+  }
+
+  .kiosk-card .slide-caption-subtitle {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .slide-body {
+    position: relative;
+    z-index: 1;
+  }
+
+  .slide-icon-badge {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto;
+    border-radius: 20px;
+    display: flex;
+    background: rgba(254, 135, 44, 0.14);
+    font-size: 2.5rem;
+  }
+
+  .slider-dots {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.45);
+    transform: translateX(-50%);
+  }
+
+  .slider-viewport.has-caption .slider-dots {
+    background: transparent;
+  }
+
+  .slider-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: rgba(247, 247, 247, 0.45);
+    cursor: pointer;
+    transition:
+      width 0.25s ease,
+      background 0.25s ease;
+
+    &.active {
+      width: 24px;
+      background: var(--sp-gradient);
+    }
+  }
+
+  .kiosk-scan-content {
+    padding: 22px 24px;
+  }
+
+  .kiosk-scan-content .scan-card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ion-text-color);
+  }
+
+  .kiosk-scan-content .scan-card-subtitle {
+    margin: 4px 0 16px;
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--ion-color-medium);
+  }
+
+  .unified-scan-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--kiosk-border);
+    background: var(--kiosk-surface);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:focus-within {
+      border-color: var(--sp-orange);
+      box-shadow: 0 0 0 2px rgba(254, 135, 44, 0.25);
+    }
+  }
+
+  .unified-scan-icon {
+    font-size: 1.35rem;
+    color: var(--sp-orange);
+    flex-shrink: 0;
+  }
+
+  .unified-scan-input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ion-text-color);
+    font-size: 0.95rem;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+
+    &::placeholder {
+      color: var(--ion-color-medium);
+      opacity: 0.8;
+    }
+  }
+
+  .unified-scan-clear {
+    border: 0;
+    background: transparent;
+    color: var(--ion-color-medium);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    font-size: 1.15rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ion-text-color);
+    }
+  }
+
+  .unified-scan-action {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--sp-action-gradient);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(253, 42, 96, 0.28);
+    transition:
+      transform 0.15s ease,
+      filter 0.15s ease;
+
+    ion-icon {
+      font-size: 1.15rem;
+    }
+
+    &:hover {
+      filter: brightness(1.06);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  .kiosk-powered-by {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--ion-color-medium);
+    opacity: 0.72;
+    user-select: none;
+
+    .powered-by-logo {
+      height: 24px;
+      width: auto;
+      aspect-ratio: 1459 / 430;
+      flex-shrink: 0;
+      display: block;
+      object-fit: contain;
+    }
+  }
+
+  .product-thumb {
+    width: 92px;
+    height: 92px;
+    padding: 6px;
+    display: flex;
+    border-radius: 14px;
+    background: var(--kiosk-surface);
+
+    @media (min-width: 768px) {
+      width: 136px;
+      height: 136px;
+      padding: 10px;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+  }
+
+  .hero-badges,
+  .price-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hero-badges {
+    align-items: center;
+  }
+
+  .kiosk-card .stock-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    &.color-success {
+      color: var(--ion-color-success);
+    }
+
+    &.color-danger {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  .status-dot {
+    font-size: 0.55rem;
+  }
+
+  .kiosk-card .product-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ion-text-color);
+  }
+
+  .kiosk-card .price-amount {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ion-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .info-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-radius: 14px;
+    background: var(--kiosk-surface);
+    font-size: 0.875rem;
+  }
+
+  .hero-icon {
+    font-size: 3.5rem;
+  }
+
+  .kiosk-loading-svg {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto;
+    display: block;
+  }
+
+  .kiosk-settings-fab {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 20;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--kiosk-border);
+    background: var(--ion-card-background);
+    color: var(--ion-text-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 22px;
+    opacity: 0.6;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition:
+      opacity 0.2s ease,
+      transform 0.15s ease;
+
+    &:hover,
+    &:active {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      display: block;
+    }
+  }
+}
+
+.kiosk-settings-popover {
+  --width: 210px;
+  --background: var(--ion-card-background);
+  --box-shadow: var(--kiosk-shadow);
+
+  &::part(content) {
+    border-radius: 14px;
+    border: 1px solid var(--kiosk-border);
+  }
+
+  .kiosk-menu-list {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .kiosk-menu-item {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ion-text-color);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    ion-icon {
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .kiosk-menu-icon-primary {
+      color: var(--ion-color-primary);
+    }
+
+    &.is-danger {
+      color: var(--ion-color-danger);
+    }
+
+    &:hover,
+    &:active {
+      background: var(--kiosk-hover);
+    }
+  }
+}
+
+@keyframes kioskEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kioskResultEnter {
+  from {
+    opacity: 0;
+    transform: translateX(160px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kioskResultExit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(160px);
+  }
+}
+
+@keyframes kioskSlideDock {
+  from {
+    transform: translateY(var(--slide-offset, 0px));
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes kioskPortraitSlideDock {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes kioskPortraitResultEnter {
+  from {
+    opacity: 0;
+    transform: translate(160px, -50%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes kioskPortraitResultExit {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(160px, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  app-price-checker .kiosk-card,
+  app-price-checker .kiosk-overlay-card,
+  app-price-checker .kiosk-scan-card,
+  app-price-checker .slider-track,
+  app-price-checker .slider-dot,
+  app-price-checker .kiosk-settings-fab {
+    animation: none;
+    transition: none;
+  }
+}

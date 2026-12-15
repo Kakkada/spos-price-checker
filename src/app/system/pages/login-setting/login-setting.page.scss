@@ -1,0 +1,54 @@
+.login-setting-backdrop {
+  --background: #a3a3a3;
+}
+
+.login-setting-center {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-setting-panel {
+  width: 100%;
+  max-width: 600px;
+  height: min(600px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--my-border-radius, 12px);
+  overflow: hidden;
+  background: var(--ion-background-color, #f6f6f6);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.login-setting-toolbar {
+  --background: #2a3743;
+  --color: #ffffff;
+}
+
+.login-setting-body {
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+ion-list,
+ion-item {
+  --background: transparent;
+  background: transparent;
+}
+
+.login-setting-server-label {
+  font-size: 0.75em;
+}
+
+.login-setting-shop-row {
+  font-size: 0.75em;
+  display: flex;
+  align-items: center;
+}
+
+.login-setting-shops {
+  border-radius: var(--my-border-radius, 12px);
+  border: 1px solid var(--ion-border-color, rgba(23, 23, 25, 0.12));
+}

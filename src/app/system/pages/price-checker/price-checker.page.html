@@ -1,0 +1,451 @@
+<ion-content class="ion-padding">
+  @if (screenState === 'info' || screenState === 'not_found') {
+  <ion-progress-bar
+    slot="fixed"
+    [value]="countdownProgress / 100"
+    color="secondary"
+    style="top: 0; left: 0; right: 0; z-index: 25"
+  >
+  </ion-progress-bar>
+  }
+
+  <button id="kiosk-settings-trigger" type="button" class="kiosk-settings-fab" aria-label="Settings">
+    <img src="assets/icons/information.svg" alt="Settings" />
+  </button>
+
+  <ion-popover
+    trigger="kiosk-settings-trigger"
+    triggerAction="click"
+    side="bottom"
+    alignment="end"
+    [dismissOnSelect]="true"
+    class="kiosk-settings-popover"
+    [class.kiosk-dark]="config.theme === 'dark'"
+  >
+    <ng-template>
+      <div class="kiosk-menu-list">
+        <button type="button" class="kiosk-menu-item" (click)="chooseChangeShopKey()">
+          <ion-icon name="storefront-outline" class="kiosk-menu-icon-primary"></ion-icon>
+          <span>Change Shop Key</span>
+        </button>
+        <button type="button" class="kiosk-menu-item is-danger" (click)="chooseLeavePage()">
+          <ion-icon name="log-out-outline"></ion-icon>
+          <span>Leave</span>
+        </button>
+      </div>
+    </ng-template>
+  </ion-popover>
+
+  <div class="kiosk-center ion-align-items-center">
+    <!-- 1. Idle Screen -->
+    <div
+      class="kiosk-container kiosk-layout kiosk-box full-width"
+      [class.kiosk-checking]="screenState !== 'idle'"
+      [class.kiosk-result-exiting]="isResultExiting"
+    >
+      <!-- Promotional Slider -->
+      @if (activeSlides.length > 0) {
+      <ion-card #promoSlider class="kiosk-card kiosk-slider-card ion-no-margin">
+        <div
+          class="slider-viewport"
+          [class.has-caption]="
+              activeSlides[currentSlideIndex]?.image_base64 &&
+              (activeSlides[currentSlideIndex]?.title || activeSlides[currentSlideIndex]?.subtitle)
+            "
+        >
+          <div class="slider-track" [style.transform]="'translateX(-' + currentSlideIndex * 100 + '%)'">
+            @for (s of activeSlides; track s.id) {
+            <div class="slide-item" [class.slide-no-image]="!s.image_base64">
+              @if (s.image_base64) {
+              <div class="slide-image-area">
+                <img [src]="s.image_base64" alt="Banner" class="slide-full-img" />
+              </div>
+              @if (s.title || s.subtitle) {
+              <div class="slide-caption">
+                @if (s.title) {
+                <h2 class="slide-caption-title ion-no-margin">{{ s.title }}</h2>
+                } @if (s.subtitle) {
+                <p class="slide-caption-subtitle ion-no-margin">{{ s.subtitle }}</p>
+                }
+              </div>
+              } } @else {
+              <div class="slide-body full-width ion-padding ion-text-center">
+                <div class="slide-icon-badge ion-justify-content-center ion-align-items-center ion-margin-bottom">
+                  <ion-icon name="pricetags-outline" color="secondary"></ion-icon>
+                </div>
+                <h2 class="text-bold ion-no-margin">{{ s.title || 'Welcome to Smart POS' }}</h2>
+                @if (s.subtitle) {
+                <ion-text color="medium">
+                  <p class="ion-margin-top ion-no-margin">{{ s.subtitle }}</p>
+                </ion-text>
+                }
+              </div>
+              }
+            </div>
+            }
+          </div>
+
+          @if (activeSlides.length > 1) {
+          <div class="slider-dots ion-justify-content-center">
+            @for (s of activeSlides; track s.id; let i = $index) {
+            <button
+              class="slider-dot"
+              [class.active]="i === currentSlideIndex"
+              (click)="goToSlide(i)"
+              type="button"
+              [attr.aria-label]="'Slide ' + (i + 1)"
+            ></button>
+            }
+          </div>
+          }
+        </div>
+      </ion-card>
+      }
+
+      <!-- Unified Scan & Barcode Lookup Card -->
+      <ion-card
+        #scanCard
+        class="kiosk-card kiosk-scan-card full-width ion-no-margin"
+        [attr.aria-hidden]="screenState !== 'idle'"
+      >
+        <ion-card-content class="kiosk-scan-content ion-text-center">
+          <h2 class="scan-card-title ion-no-margin">Check Item Price & Stock</h2>
+          <p class="scan-card-subtitle ion-no-margin">Hold a barcode in front of your scanner, or tap below to scan.</p>
+
+          <div class="unified-scan-bar">
+            <ion-icon name="barcode-outline" class="unified-scan-icon"></ion-icon>
+            <input
+              #inlineBarcodeInput
+              type="text"
+              class="unified-scan-input"
+              placeholder="Scan or enter barcode..."
+              [(ngModel)]="inlineBarcode"
+              (keydown.enter)="submitInlineBarcode()"
+              autocomplete="off"
+              aria-label="Barcode"
+            />
+            @if (inlineBarcode) {
+            <button type="button" class="unified-scan-clear" (click)="inlineBarcode = ''" aria-label="Clear">
+              <ion-icon name="close-circle"></ion-icon>
+            </button>
+            }
+            <button type="button" class="unified-scan-action" (click)="submitInlineBarcode()">
+              <ion-icon [name]="inlineBarcode.trim() ? 'arrow-forward-outline' : 'camera-outline'"></ion-icon>
+              <span>{{ inlineBarcode.trim() ? 'Check' : 'Scan with Camera' }}</span>
+            </button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- Camera scanner helper -->
+      <div class="ion-hide">
+        <app-scanner #mainScanner (scanResult)="onCameraScan($event)"></app-scanner>
+      </div>
+
+      <!-- 2. Loading -->
+      @if (screenState === 'loading') {
+      <div class="kiosk-box kiosk-overlay-card ion-text-center">
+        <img src="assets/images/smart_pos_loading.svg" alt="Loading" class="kiosk-loading-svg" />
+        <ion-text color="medium">
+          <p class="ion-margin-top">Looking up product details...</p>
+        </ion-text>
+      </div>
+      }
+
+      <!-- 3. Product Info -->
+      @if (screenState === 'info' && currentItem) {
+      <ion-card class="kiosk-card kiosk-container kiosk-box kiosk-overlay-card full-width ion-no-margin">
+        <div class="ion-padding">
+          <!-- Compact Horizontal Hero -->
+          <ion-row class="ion-align-items-center ion-nowrap ion-margin-bottom">
+            <ion-col size="auto" class="ion-no-padding">
+              <div class="product-thumb ion-justify-content-center ion-align-items-center">
+                @if (currentItem.image_base64) {
+                <img [src]="currentItem.image_base64" alt="Product" />
+                } @else {
+                <ion-icon name="cube-outline" color="medium" class="hero-icon"></ion-icon>
+                }
+              </div>
+            </ion-col>
+
+            <ion-col class="ion-no-padding ion-padding-start">
+              <div class="hero-badges ion-margin-bottom">
+                <span
+                  class="stock-status text-bold"
+                  [class.color-success]="currentItem.stock > 0"
+                  [class.color-danger]="currentItem.stock <= 0"
+                >
+                  <ion-icon name="ellipse" class="status-dot"></ion-icon>
+                  {{ currentItem.stock_status_label || (currentItem.stock > 0 ? 'In stock' : 'Out of Stock') }}
+                </span>
+                @if ( currentItem.has_discount || currentItem.promotion_title || (currentItem.regular_price &&
+                currentItem.regular_price > currentItem.price) || (currentItem.discount_percent &&
+                currentItem.discount_percent > 0) ) {
+                <ion-badge color="danger">
+                  <ion-icon name="flame"></ion-icon>
+                  {{ currentItem.promotion_title || 'SAVE ' + (currentItem.discount_percent ?
+                  currentItem.discount_percent + '%' : currentItem.sign + (currentItem.discount_amount | number)) }}
+                </ion-badge>
+                }
+              </div>
+
+              <h1 class="product-title text-bold ion-no-margin">{{ currentItem.item_name }}</h1>
+
+              <div class="price-inline ion-align-items-baseline ion-margin-top">
+                <span class="price-amount text-bold">
+                  {{ currentItem.sign }}{{ currentItem.price | number : (currentItem.decimal_place === 0 ||
+                  currentItem.sign === '៛' ? '1.0-0' : '1.2-2') }}
+                </span>
+                @if (currentItem.regular_price && currentItem.regular_price > currentItem.price) {
+                <s class="color-medium">
+                  {{ currentItem.sign }}{{ currentItem.regular_price | number : (currentItem.decimal_place === 0 ||
+                  currentItem.sign === '៛' ? '1.0-0' : '1.2-2') }}
+                </s>
+                } @if (currentItem.tax_text) {
+                <ion-note>{{ currentItem.tax_text }}</ion-note>
+                }
+              </div>
+            </ion-col>
+          </ion-row>
+
+          <!-- Clean Info Summary -->
+          <div class="info-summary ion-padding ion-margin-bottom">
+            <ion-row class="ion-justify-content-between ion-align-items-center">
+              <ion-note>Available Qty</ion-note>
+              <ion-text class="text-bold">
+                {{ currentItem.stock | number: '1.0-2' }} @if (currentItem.unit_title) { {{ ' ' + currentItem.unit_title
+                }} }
+              </ion-text>
+            </ion-row>
+
+            @if (currentItem.category_name) {
+            <ion-row class="ion-justify-content-between ion-align-items-center">
+              <ion-note>Category</ion-note>
+              <ion-text class="text-bold">{{ currentItem.category_name }}</ion-text>
+            </ion-row>
+            } @if (currentItem.brand_name) {
+            <ion-row class="ion-justify-content-between ion-align-items-center">
+              <ion-note>Brand</ion-note>
+              <ion-text class="text-bold">{{ currentItem.brand_name }}</ion-text>
+            </ion-row>
+            } @if (currentItem.item_code) {
+            <ion-row class="ion-justify-content-between ion-align-items-center">
+              <ion-note>Barcode</ion-note>
+              <ion-text class="ion-text-uppercase">{{ currentItem.item_code }}</ion-text>
+            </ion-row>
+            } @if (currentItem.item_desc) {
+            <ion-row class="ion-justify-content-between ion-align-items-center">
+              <ion-note>Description</ion-note>
+              <ion-text>{{ currentItem.item_desc }}</ion-text>
+            </ion-row>
+            }
+          </div>
+
+          <!-- Footer Actions -->
+          <ion-row class="ion-align-items-center ion-justify-content-between">
+            <ion-col size="auto" class="ion-no-padding">
+              <ion-note>
+                Resetting in
+                <strong>{{ countdownRemaining }}</strong>s
+              </ion-note>
+            </ion-col>
+            <ion-col size="auto" class="ion-no-padding">
+              <ion-button shape="round" color="primary" (click)="resetToIdle()">
+                <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+                Done
+              </ion-button>
+            </ion-col>
+          </ion-row>
+        </div>
+      </ion-card>
+      }
+
+      <!-- 4. Not Found -->
+      @if (screenState === 'not_found') {
+      <ion-card
+        class="kiosk-card kiosk-container-sm kiosk-box kiosk-overlay-card full-width ion-no-margin ion-text-center ion-padding"
+      >
+        <ion-icon name="alert-circle-outline" color="warning" class="hero-icon"></ion-icon>
+        <h2 class="text-bold ion-no-margin ion-margin-top">Item Not Found</h2>
+        <ion-badge color="light" class="ion-margin-vertical ion-padding-horizontal">
+          {{ lastScannedBarcode }}
+        </ion-badge>
+        <ion-text color="medium">
+          <p class="ion-no-margin">Please ask staff for assistance</p>
+          <p class="ion-no-margin ion-margin-top">
+            <small> Resetting in {{ countdownRemaining }}s </small>
+          </p>
+        </ion-text>
+        <ion-button expand="block" shape="round" color="primary" class="ion-margin-top" (click)="scanAgain_Click()">
+          <ion-icon slot="start" name="scan-outline"></ion-icon>
+          Scan Again
+        </ion-button>
+      </ion-card>
+      }
+
+      <!-- Subtle Smart POS Branding Footer -->
+      <div class="kiosk-powered-by" aria-label="Powered by Smart POS">
+        <span>Powered by </span>
+        <img class="powered-by-logo" [src]="logoUrl" alt="Smart POS" />
+      </div>
+    </div>
+  </div>
+</ion-content>
+
+<!-- Modal: Verify User Permission -->
+<ion-modal
+  [isOpen]="isVerifyModalOpen"
+  (didDismiss)="closeVerifyModal()"
+  class="kiosk-modal"
+  [class.kiosk-dark]="config.theme === 'dark'"
+>
+  <ng-template>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-title>Permission Required</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closeVerifyModal()" aria-label="Close">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <div class="ion-padding">
+      @if (verifySubtitle) {
+      <ion-text color="medium">
+        <p class="ion-no-margin ion-margin-bottom">{{ verifySubtitle }}</p>
+      </ion-text>
+      }
+
+      <ion-item lines="none" class="border-box ion-margin-bottom">
+        <ion-icon slot="start" name="person-outline" color="primary"></ion-icon>
+        <ion-input
+          #verifyUserInput
+          type="text"
+          placeholder="User name"
+          [(ngModel)]="verifyUsername"
+          (keydown.enter)="verifyPassword ? submitVerify() : verifyPassInput.setFocus()"
+        >
+        </ion-input>
+      </ion-item>
+
+      <ion-item lines="none" class="border-box ion-margin-bottom">
+        <ion-icon slot="start" name="lock-closed-outline" color="primary"></ion-icon>
+        <ion-input
+          #verifyPassInput
+          [type]="showVerifyPassword ? 'text' : 'password'"
+          placeholder="Password"
+          [(ngModel)]="verifyPassword"
+          (keydown.enter)="submitVerify()"
+        >
+        </ion-input>
+        <ion-button
+          slot="end"
+          fill="clear"
+          color="medium"
+          type="button"
+          (click)="showVerifyPassword = !showVerifyPassword"
+          aria-label="Toggle password"
+        >
+          <ion-icon slot="icon-only" [name]="showVerifyPassword ? 'eye-off-outline' : 'eye-outline'"> </ion-icon>
+        </ion-button>
+      </ion-item>
+
+      @if (verifyError) {
+      <ion-text color="danger">
+        <p class="ion-no-margin ion-margin-bottom">{{ verifyError }}</p>
+      </ion-text>
+      }
+
+      <ion-row>
+        <ion-col size="5">
+          <ion-button expand="block" color="light" (click)="closeVerifyModal()" [disabled]="isVerifyingUser">
+            Cancel
+          </ion-button>
+        </ion-col>
+        <ion-col size="7">
+          <ion-button expand="block" color="primary" (click)="submitVerify()" [disabled]="isVerifyingUser">
+            @if (isVerifyingUser) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+            <span>Verify</span>
+            }
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Modal: Shop & Branch Switcher -->
+<ion-modal
+  [isOpen]="isShopKeyModalOpen"
+  (didDismiss)="closeShopKeyModal()"
+  class="kiosk-modal"
+  [class.kiosk-dark]="config.theme === 'dark'"
+>
+  <ng-template>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-title>Shop & Branch</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closeShopKeyModal()" aria-label="Close">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <div class="ion-padding">
+      <ion-item lines="none" class="border-box ion-margin-bottom">
+        <ion-icon slot="start" name="key-outline" color="primary"></ion-icon>
+        <ion-input type="text" placeholder="Shop Key" [(ngModel)]="inputShopKey" (keydown.enter)="applyNewShopKey()">
+        </ion-input>
+      </ion-item>
+
+      @if (session.shops && session.shops.length > 0) {
+      <ion-list lines="inset" class="saved-shops-list border-box ion-no-padding ion-margin-bottom">
+        @for (s of session.shops; track s.shop_key + '-' + s.branch_key; let last = $last) {
+        <ion-item
+          button
+          detail="false"
+          [lines]="last ? 'none' : 'inset'"
+          (click)="selectSavedShop(s)"
+          [color]="isShopSelected(s) ? 'light' : undefined"
+        >
+          <ion-label [class.text-bold]="isShopSelected(s)">
+            {{ s.shop_title || s.shop_key }} @if (s.branch_title) {
+            <ion-note>({{ s.branch_title }})</ion-note>
+            }
+          </ion-label>
+          @if (isShopSelected(s)) {
+          <ion-icon slot="end" name="checkmark-sharp" color="primary"></ion-icon>
+          }
+        </ion-item>
+        }
+      </ion-list>
+      }
+
+      <ion-row>
+        <ion-col size="5">
+          <ion-button expand="block" color="light" (click)="closeShopKeyModal()"> Cancel </ion-button>
+        </ion-col>
+        <ion-col size="7">
+          <ion-button
+            expand="block"
+            color="primary"
+            (click)="applyNewShopKey()"
+            [disabled]="isConnectingShop || !inputShopKey.trim()"
+          >
+            @if (isConnectingShop) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+            <span>Save</span>
+            }
+          </ion-button>
+        </ion-col>
+      </ion-row>
+    </div>
+  </ng-template>
+</ion-modal>

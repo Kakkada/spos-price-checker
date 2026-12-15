@@ -1,37 +1,90 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
+@use './styles/price-checker';
 
 /* Core CSS required for Ionic components to work properly */
-@import "@ionic/angular/css/core.css";
+@import '@ionic/angular/css/core.css';
 
 /* Basic CSS for apps built with Ionic */
-@import "@ionic/angular/css/normalize.css";
-@import "@ionic/angular/css/structure.css";
-@import "@ionic/angular/css/typography.css";
-@import "@ionic/angular/css/display.css";
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
 /* Optional CSS utils that can be commented out */
-@import "@ionic/angular/css/padding.css";
-@import "@ionic/angular/css/float-elements.css";
-@import "@ionic/angular/css/text-alignment.css";
-@import "@ionic/angular/css/text-transformation.css";
-@import "@ionic/angular/css/flex-utils.css";
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+@font-face {
+  font-family: 'kh';
+  src: url('assets/fonts/KhmerOSbattambang.ttf');
+}
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Shared Smart POS global utilities & Ionic overrides (matching smartpos_cloud/src/global.scss) */
+.sc-ion-input-md-h:not(.legacy-input) {
+  min-height: 48px;
+}
+
+ion-input[fill='outline'].input-label-placement-floating.sc-ion-input-md-h
+  .label-text-wrapper.sc-ion-input-md {
+  transform: translateY(30%) scale(1);
+}
+
+ion-input[fill='outline'].input-label-placement-floating.sc-ion-input-md-h.has-focus
+  .label-text-wrapper.sc-ion-input-md,
+ion-input[fill='outline'].input-label-placement-floating.sc-ion-input-md-h.has-value
+  .label-text-wrapper.sc-ion-input-md {
+  transform: translateY(-30%) scale(0.75);
+}
+
+ion-input[fill='outline'],
+ion-input.input-fill-outline.sc-ion-input-md-h,
+.input-fill-outline,
+.select-fill-outline,
+.textarea-fill-outline {
+  min-height: 48px !important;
+  --border-radius: var(--my-border-radius) !important;
+  --background: #fff !important;
+  --placeholder-color: var(--ion-color-medium);
+  --placeholder-opacity: 0.85;
+}
+
+.label-text,
+.input-label {
+  color: var(--ion-color-medium-shade);
+}
+
+ion-button:not([shape='round']) {
+  --border-radius: var(--my-border-radius);
+  --border-width: 1px;
+}
+
+ion-modal::part(content) {
+  border-radius: var(--my-border-radius);
+}
+
+.full-width {
+  width: 100%;
+}
+
+.border-box {
+  border: 1px solid var(--ion-color-light-shade, #d7d8da);
+  border-radius: var(--my-border-radius, 10px);
+}
+
+.text-bold {
+  font-weight: 700;
+}
+
+.color-medium {
+  color: var(--ion-color-medium);
+}
+
+.color-success {
+  color: var(--ion-color-success);
+}
+
+.color-danger {
+  color: var(--ion-color-danger);
+}
