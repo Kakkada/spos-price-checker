@@ -113,7 +113,26 @@ export class PriceCheckerPage implements OnDestroy {
 
   @HostBinding('class.kiosk-portrait')
   get isPortraitLayout(): boolean {
-    return this.config.display_type === 'portrait' && this.activeSlides.length > 0;
+    return this.selectedDisplayType === 'portrait' && this.activeSlides.length > 0;
+  }
+
+  get selectedDisplayType(): 'portrait' | 'landscape' {
+    if (this.config.display_mode === 'portrait' || this.config.display_mode === 'landscape') {
+      return this.config.display_mode;
+    }
+    return window.innerWidth < window.innerHeight ? 'portrait' : 'landscape';
+  }
+
+  slideImage(slide?: IPriceCheckerSlide): string {
+    if (!slide) return '';
+    return this.selectedDisplayType === 'portrait'
+      ? slide.portrait_image_base64 || slide.image_base64
+      : slide.image_base64 || slide.portrait_image_base64 || '';
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.changeDetector.markForCheck();
   }
 
   logoNonce: number = Date.now();
@@ -263,7 +282,7 @@ export class PriceCheckerPage implements OnDestroy {
   private async loadConfigAndSlides(): Promise<void> {
     this.config = await this.priceCheckerSer.getConfig();
     this.activeSlides = this.config.slides.filter((s) => s.is_active);
-    if (!this.activeSlides.length) this.activeSlides = this.priceCheckerSer.getDefaultSlides(this.config.display_type);
+    if (!this.activeSlides.length) this.activeSlides = this.priceCheckerSer.getDefaultSlides(this.selectedDisplayType);
     this.currentSlideIndex = 0;
     this.changeDetector.markForCheck();
   }

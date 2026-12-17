@@ -10,7 +10,9 @@ export interface IShopKey {
 
 export interface IPriceCheckerSlide {
   id: number;
+  portrait_id?: number;
   image_base64: string;
+  portrait_image_base64?: string;
   title: string;
   subtitle: string;
   is_active: boolean;
@@ -21,6 +23,7 @@ export interface IPriceCheckerConfig {
   item_info_duration: number;
   theme?: 'light' | 'dark';
   display_type?: 'portrait' | 'landscape';
+  display_mode?: 'auto' | 'portrait' | 'landscape';
   slides: IPriceCheckerSlide[];
 }
 

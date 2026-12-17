@@ -9,7 +9,9 @@ import { SessionService } from './session.service';
 
 interface ServerSlide {
   id: number;
+  portrait_id?: number;
   has_image?: number | boolean;
+  has_portrait_image?: number | boolean;
   title?: string;
   subtitle?: string;
   is_active?: number | boolean;
@@ -20,6 +22,7 @@ interface ServerConfigResponse {
   item_info_duration?: number;
   theme?: 'light' | 'dark';
   display_type?: 'portrait' | 'landscape';
+  display_mode?: 'auto' | 'portrait' | 'landscape';
   slides?: ServerSlide[];
 }
 
@@ -72,8 +75,8 @@ export class PriceCheckerService {
     return this.imageSer.getFromDatabase('sys_price_checker_slide', 'image_data', 'image_mime', id);
   }
 
-  getConfigFromServer(branchId = -1, fallbackGlobal = false): Promise<ServerConfigResponse> {
-    const params: unknown[] = fallbackGlobal ? [branchId, true] : [branchId];
+  getConfigFromServer(branchId = -1, fallbackGlobal = false, deviceUuid = ''): Promise<ServerConfigResponse> {
+    const params: unknown[] = fallbackGlobal ? [branchId, true, deviceUuid] : [branchId];
     return this.api.post<ServerConfigResponse>('system.price_checker_manage/getConfig', params);
   }
 
@@ -88,11 +91,12 @@ export class PriceCheckerService {
     const fallbackTheme: 'light' | 'dark' = sameScope && saved?.theme === 'dark' ? 'dark' : 'light';
     const fallbackDisplayType: 'landscape' | 'portrait' =
       sameScope && saved?.display_type === 'portrait' ? 'portrait' : 'landscape';
+    const fallbackDisplayMode = sameScope ? saved?.display_mode || 'auto' : 'auto';
     const fallbackSlideDur = (sameScope && saved?.slide_duration) || 5;
     const fallbackInfoDur = Math.max(2, (sameScope && saved?.item_info_duration) || 10);
 
     try {
-      const serverConfig = await this.getConfigFromServer(bId, true);
+      const serverConfig = await this.getConfigFromServer(bId, true, await this.session.getOrCreateDeviceUuid());
       if (serverConfig) {
         const theme: 'light' | 'dark' =
           serverConfig.theme === 'dark' ? 'dark' : serverConfig.theme === 'light' ? 'light' : fallbackTheme;
@@ -102,6 +106,7 @@ export class PriceCheckerService {
             : serverConfig.display_type === 'landscape'
               ? 'landscape'
               : fallbackDisplayType;
+        const display_mode = serverConfig.display_mode || fallbackDisplayMode;
         const slide_duration = serverConfig.slide_duration || fallbackSlideDur;
         const item_info_duration = Math.max(2, serverConfig.item_info_duration || fallbackInfoDur);
         const serverSlides = Array.isArray(serverConfig.slides) ? serverConfig.slides : [];
@@ -109,17 +114,31 @@ export class PriceCheckerService {
         const slides: IPriceCheckerSlide[] = await Promise.all(
           serverSlides.map(async (s) => {
             let image_base64 = '';
+            let portrait_image_base64 = '';
+            const cachedSlide = savedSlides.find(
+              (c) => c.id === s.id && Number(c.portrait_id || 0) === Number(s.portrait_id || 0),
+            );
             if (Number(s.has_image) === 1 || s.has_image === true) {
               try {
                 const blob = await this.getSlideImage(s.id);
                 if (blob && blob.size > 0) image_base64 = await this.imageSer.createBase64(blob);
               } catch {
-                image_base64 = savedSlides.find((c) => c.id === s.id)?.image_base64 || '';
+                image_base64 = cachedSlide?.image_base64 || '';
+              }
+            }
+            if (s.portrait_id && (Number(s.has_portrait_image) === 1 || s.has_portrait_image === true)) {
+              try {
+                const blob = await this.getSlideImage(s.portrait_id);
+                if (blob && blob.size > 0) portrait_image_base64 = await this.imageSer.createBase64(blob);
+              } catch {
+                portrait_image_base64 = cachedSlide?.portrait_image_base64 || '';
               }
             }
             return {
               id: s.id,
+              portrait_id: s.portrait_id || 0,
               image_base64,
+              portrait_image_base64,
               title: s.title || '',
               subtitle: s.subtitle || '',
               is_active: Number(s.is_active) === 1 || s.is_active === true,
@@ -127,12 +146,13 @@ export class PriceCheckerService {
           }),
         );
 
-        await this.saveConfig({ slide_duration, item_info_duration, theme, display_type, slides }, bId);
+        await this.saveConfig({ slide_duration, item_info_duration, theme, display_type, display_mode, slides }, bId);
         return {
           slide_duration,
           item_info_duration,
           theme,
           display_type,
+          display_mode,
           slides: slides.length > 0 ? slides : this.getDefaultSlides(display_type),
         };
       }
@@ -145,6 +165,7 @@ export class PriceCheckerService {
       item_info_duration: fallbackInfoDur,
       theme: fallbackTheme,
       display_type: fallbackDisplayType,
+      display_mode: fallbackDisplayMode,
       slides: savedSlides.length > 0 ? savedSlides : this.getDefaultSlides(fallbackDisplayType),
     };
   }

@@ -49,16 +49,16 @@
         <div
           class="slider-viewport"
           [class.has-caption]="
-              activeSlides[currentSlideIndex]?.image_base64 &&
+              slideImage(activeSlides[currentSlideIndex]) &&
               (activeSlides[currentSlideIndex]?.title || activeSlides[currentSlideIndex]?.subtitle)
             "
         >
           <div class="slider-track" [style.transform]="'translateX(-' + currentSlideIndex * 100 + '%)'">
-            @for (s of activeSlides; track s.id) {
-            <div class="slide-item" [class.slide-no-image]="!s.image_base64">
-              @if (s.image_base64) {
+            @for (s of activeSlides; track s.id || s.portrait_id) {
+            <div class="slide-item" [class.slide-no-image]="!slideImage(s)">
+              @if (slideImage(s)) {
               <div class="slide-image-area">
-                <img [src]="s.image_base64" alt="Banner" class="slide-full-img" />
+                <img [src]="slideImage(s)" alt="Banner" class="slide-full-img" />
               </div>
               @if (s.title || s.subtitle) {
               <div class="slide-caption">
@@ -87,7 +87,7 @@
 
           @if (activeSlides.length > 1) {
           <div class="slider-dots ion-justify-content-center">
-            @for (s of activeSlides; track s.id; let i = $index) {
+            @for (s of activeSlides; track s.id || s.portrait_id; let i = $index) {
             <button
               class="slider-dot"
               [class.active]="i === currentSlideIndex"
@@ -211,16 +211,14 @@
           <!-- Clean Info Summary -->
           <div class="info-summary ion-padding ion-margin-bottom">
             @if (!currentItem.is_discount_code) {
-            <ion-row class="ion-justify-content-between ion-align-items-center">
+            <!-- <ion-row class="ion-justify-content-between ion-align-items-center">
               <ion-note>Available Qty</ion-note>
               <ion-text class="text-bold">
                 {{ currentItem.stock | number: '1.0-2' }} @if (currentItem.unit_title) { {{ ' ' + currentItem.unit_title
                 }} }
               </ion-text>
-            </ion-row>
-            }
-
-            @if (currentItem.category_name) {
+            </ion-row> -->
+            } @if (currentItem.category_name) {
             <ion-row class="ion-justify-content-between ion-align-items-center">
               <ion-note>Category</ion-note>
               <ion-text class="text-bold">{{ currentItem.category_name }}</ion-text>
